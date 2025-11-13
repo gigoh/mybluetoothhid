@@ -151,6 +151,9 @@ class MainActivity : ComponentActivity() {
                         onKeyPress = { keyCode, modifier ->
                             bluetoothService?.sendKeyPress(keyCode, modifier)
                         },
+                        onTouchReport = { x, y, touching ->
+                            bluetoothService?.sendTouchReport(x, y, touching)
+                        },
                         onConnectClick = {
                             requestBluetoothPermissions()
                         },

@@ -16,12 +16,17 @@ class BluetoothHidService : Service() {
     companion object {
         private const val TAG = "BluetoothHidService"
 
-        // HID keyboard descriptor
+        // Report IDs
+        const val REPORT_ID_KEYBOARD: Byte = 1
+        const val REPORT_ID_TOUCH: Byte = 2
+
+        // Composite HID descriptor: Keyboard + Digitizer (Touchscreen)
         private val HID_REPORT_DESC = byteArrayOf(
+            // ===== KEYBOARD REPORT (Report ID 1) =====
             0x05.toByte(), 0x01.toByte(),  // Usage Page (Generic Desktop)
             0x09.toByte(), 0x06.toByte(),  // Usage (Keyboard)
             0xA1.toByte(), 0x01.toByte(),  // Collection (Application)
-            0x85.toByte(), 0x01.toByte(),  //   Report ID (1)
+            0x85.toByte(), 0x01.toByte(),  //   Report ID (1) - Keyboard
             0x05.toByte(), 0x07.toByte(),  //   Usage Page (Key Codes)
             0x19.toByte(), 0xE0.toByte(),  //   Usage Minimum (224)
             0x29.toByte(), 0xE7.toByte(),  //   Usage Maximum (231)
@@ -50,7 +55,36 @@ class BluetoothHidService : Service() {
             0x19.toByte(), 0x00.toByte(),  //   Usage Minimum (0)
             0x29.toByte(), 0x65.toByte(),  //   Usage Maximum (101)
             0x81.toByte(), 0x00.toByte(),  //   Input (Data, Array)
-            0xC0.toByte()                   // End Collection
+            0xC0.toByte(),                  // End Collection
+
+            // ===== DIGITIZER/TOUCHSCREEN REPORT (Report ID 2) =====
+            0x05.toByte(), 0x0D.toByte(),  // Usage Page (Digitizer)
+            0x09.toByte(), 0x04.toByte(),  // Usage (Touch Screen)
+            0xA1.toByte(), 0x01.toByte(),  // Collection (Application)
+            0x85.toByte(), 0x02.toByte(),  //   Report ID (2) - Touch
+            0x09.toByte(), 0x22.toByte(),  //   Usage (Finger)
+            0xA1.toByte(), 0x02.toByte(),  //   Collection (Logical)
+            0x09.toByte(), 0x42.toByte(),  //     Usage (Tip Switch)
+            0x15.toByte(), 0x00.toByte(),  //     Logical Minimum (0)
+            0x25.toByte(), 0x01.toByte(),  //     Logical Maximum (1)
+            0x75.toByte(), 0x01.toByte(),  //     Report Size (1)
+            0x95.toByte(), 0x01.toByte(),  //     Report Count (1)
+            0x81.toByte(), 0x02.toByte(),  //     Input (Data, Variable, Absolute)
+            0x09.toByte(), 0x32.toByte(),  //     Usage (In Range)
+            0x81.toByte(), 0x02.toByte(),  //     Input (Data, Variable, Absolute)
+            0x95.toByte(), 0x06.toByte(),  //     Report Count (6) - Padding
+            0x81.toByte(), 0x03.toByte(),  //     Input (Constant, Variable, Absolute)
+            0x05.toByte(), 0x01.toByte(),  //     Usage Page (Generic Desktop)
+            0x09.toByte(), 0x30.toByte(),  //     Usage (X)
+            0x26.toByte(), 0xFF.toByte(), 0x7F.toByte(),  //  Logical Maximum (32767)
+            0x75.toByte(), 0x10.toByte(),  //     Report Size (16)
+            0x95.toByte(), 0x01.toByte(),  //     Report Count (1)
+            0x81.toByte(), 0x02.toByte(),  //     Input (Data, Variable, Absolute)
+            0x09.toByte(), 0x31.toByte(),  //     Usage (Y)
+            0x26.toByte(), 0xFF.toByte(), 0x7F.toByte(),  //  Logical Maximum (32767)
+            0x81.toByte(), 0x02.toByte(),  //     Input (Data, Variable, Absolute)
+            0xC0.toByte(),                  //   End Collection (Logical)
+            0xC0.toByte()                   // End Collection (Application)
         )
     }
 
@@ -171,6 +205,9 @@ class BluetoothHidService : Service() {
             return
         }
 
+        Log.d(TAG, "HID_REPORT_DESC size: ${HID_REPORT_DESC.size} bytes")
+        Log.d(TAG, "HID_REPORT_DESC hex: ${HID_REPORT_DESC.joinToString(" ") { "%02x".format(it) }}")
+
         val sdpRecord = BluetoothHidDeviceAppSdpSettings(
             "Android BT Keyboard",
             "Virtual Keyboard",
@@ -248,7 +285,7 @@ class BluetoothHidService : Service() {
                     0x00.toByte()
                 )
 
-                hidDevice?.sendReport(connectedDevice, 1, reportUp)
+                hidDevice?.sendReport(connectedDevice, REPORT_ID_KEYBOARD.toInt(), reportUp)
                 Log.d(TAG, "Sent clear report to reset keyboard state")
             } catch (e: Exception) {
                 Log.e(TAG, "Error sending clear report", e)
@@ -282,7 +319,7 @@ class BluetoothHidService : Service() {
                     0x00.toByte()
                 )
 
-                hidDevice?.sendReport(connectedDevice, 1, reportDown)
+                hidDevice?.sendReport(connectedDevice, REPORT_ID_KEYBOARD.toInt(), reportDown)
                 Log.d(TAG, "Sent key DOWN: modifier=0x${modifier.toString(16).padStart(2, '0')}, key=0x${keyCode.toString(16).padStart(2, '0')}")
 
                 // Shorter delay for faster response (20ms instead of 50ms)
@@ -300,10 +337,58 @@ class BluetoothHidService : Service() {
                     0x00.toByte()
                 )
 
-                hidDevice?.sendReport(connectedDevice, 1, reportUp)
+                hidDevice?.sendReport(connectedDevice, REPORT_ID_KEYBOARD.toInt(), reportUp)
                 Log.d(TAG, "Sent key UP")
             } catch (e: Exception) {
                 Log.e(TAG, "Error sending key press", e)
+            }
+        }.start()
+    }
+
+    /**
+     * Send touch/digitizer report with absolute coordinates
+     * @param x X coordinate (0-32767, where 32767 is right edge)
+     * @param y Y coordinate (0-32767, where 32767 is bottom edge)
+     * @param touching true if finger is touching, false if released
+     */
+    fun sendTouchReport(x: Int, y: Int, touching: Boolean) {
+        if (connectedDevice == null) {
+            Log.w(TAG, "No device connected")
+            return
+        }
+
+        if (!hasBluetoothPermission()) {
+            return
+        }
+
+        Thread {
+            try {
+                // Clamp values to valid range
+                val clampedX = x.coerceIn(0, 32767)
+                val clampedY = y.coerceIn(0, 32767)
+
+                // Touch report format (5 bytes total):
+                // Byte 0: Flags (bit 0: Tip Switch, bit 1: In Range, bits 2-7: padding)
+                // Bytes 1-2: X coordinate (16-bit little-endian)
+                // Bytes 3-4: Y coordinate (16-bit little-endian)
+                val flags: Byte = if (touching) {
+                    0x03.toByte()  // Tip Switch=1, In Range=1
+                } else {
+                    0x00.toByte()  // Both off
+                }
+
+                val touchReport = byteArrayOf(
+                    flags,
+                    (clampedX and 0xFF).toByte(),        // X low byte
+                    ((clampedX shr 8) and 0xFF).toByte(), // X high byte
+                    (clampedY and 0xFF).toByte(),        // Y low byte
+                    ((clampedY shr 8) and 0xFF).toByte()  // Y high byte
+                )
+
+                hidDevice?.sendReport(connectedDevice, REPORT_ID_TOUCH.toInt(), touchReport)
+                Log.d(TAG, "Sent touch report: x=$clampedX, y=$clampedY, touching=$touching")
+            } catch (e: Exception) {
+                Log.e(TAG, "Error sending touch report", e)
             }
         }.start()
     }
