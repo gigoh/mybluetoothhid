@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -33,8 +35,6 @@ fun KeyboardScreen(
     onDisconnectClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var showSpecialKeys by remember { mutableStateOf(false) }
-
     // Active modifier keys state
     var ctrlActive by remember { mutableStateOf(false) }
     var altActive by remember { mutableStateOf(false) }
@@ -57,58 +57,23 @@ fun KeyboardScreen(
             .background(MaterialTheme.colorScheme.background)
             .padding(16.dp)
     ) {
-        // Toggle for special keys at top
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text("Standard", style = MaterialTheme.typography.bodyMedium)
-            Spacer(modifier = Modifier.width(8.dp))
-            Switch(
-                checked = showSpecialKeys,
-                onCheckedChange = { showSpecialKeys = it },
-                enabled = isConnected
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text("Special", style = MaterialTheme.typography.bodyMedium)
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
         // Keyboard layout (takes remaining space)
         Column(
             modifier = Modifier.weight(1f)
         ) {
-            if (showSpecialKeys) {
-                SpecialKeysLayout(
-                    onKeyPress = onKeyPress,
-                    enabled = isConnected,
-                    activeModifiers = getActiveModifiers(),
-                    ctrlActive = ctrlActive,
-                    altActive = altActive,
-                    shiftActive = shiftActive,
-                    guiActive = guiActive,
-                    onCtrlToggle = { ctrlActive = !ctrlActive },
-                    onAltToggle = { altActive = !altActive },
-                    onShiftToggle = { shiftActive = !shiftActive },
-                    onGuiToggle = { guiActive = !guiActive }
-                )
-            } else {
-                StandardKeyboardLayout(
-                    onKeyPress = onKeyPress,
-                    enabled = isConnected,
-                    activeModifiers = getActiveModifiers(),
-                    ctrlActive = ctrlActive,
-                    altActive = altActive,
-                    shiftActive = shiftActive,
-                    guiActive = guiActive,
-                    onCtrlToggle = { ctrlActive = !ctrlActive },
-                    onAltToggle = { altActive = !altActive },
-                    onShiftToggle = { shiftActive = !shiftActive },
-                    onGuiToggle = { guiActive = !guiActive }
-                )
-            }
+            StandardKeyboardLayout(
+                onKeyPress = onKeyPress,
+                enabled = isConnected,
+                activeModifiers = getActiveModifiers(),
+                ctrlActive = ctrlActive,
+                altActive = altActive,
+                shiftActive = shiftActive,
+                guiActive = guiActive,
+                onCtrlToggle = { ctrlActive = !ctrlActive },
+                onAltToggle = { altActive = !altActive },
+                onShiftToggle = { shiftActive = !shiftActive },
+                onGuiToggle = { guiActive = !guiActive }
+            )
         }
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -194,306 +159,147 @@ fun StandardKeyboardLayout(
     onShiftToggle: () -> Unit,
     onGuiToggle: () -> Unit
 ) {
+    val scrollState = rememberScrollState()
+
     Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(scrollState),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        // Number row
-        KeyRow(
-            keys = listOf(
-                KeyboardKey("1", HidKeyCodes.KEY_1),
-                KeyboardKey("2", HidKeyCodes.KEY_2),
-                KeyboardKey("3", HidKeyCodes.KEY_3),
-                KeyboardKey("4", HidKeyCodes.KEY_4),
-                KeyboardKey("5", HidKeyCodes.KEY_5),
-                KeyboardKey("6", HidKeyCodes.KEY_6),
-                KeyboardKey("7", HidKeyCodes.KEY_7),
-                KeyboardKey("8", HidKeyCodes.KEY_8),
-                KeyboardKey("9", HidKeyCodes.KEY_9),
-                KeyboardKey("0", HidKeyCodes.KEY_0)
-            ),
-            onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) },
-            enabled = enabled
-        )
-
-        // First letter row (Tab + Q-P)
+        // Function keys row (F1-F12)
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             KeyButton(
-                label = "Tab",
-                keyCode = HidKeyCodes.KEY_TAB,
-                modifier = 0,
-                onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) },
-                enabled = enabled,
-                modifier2 = Modifier.weight(1.5f)
-            )
-            KeyButton(
-                label = "Q",
-                keyCode = HidKeyCodes.KEY_Q,
+                label = "Esc",
+                keyCode = HidKeyCodes.KEY_ESCAPE,
                 modifier = 0,
                 onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) },
                 enabled = enabled,
                 modifier2 = Modifier.weight(1f)
             )
-            KeyButton(
-                label = "W",
-                keyCode = HidKeyCodes.KEY_W,
-                modifier = 0,
-                onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) },
-                enabled = enabled,
-                modifier2 = Modifier.weight(1f)
-            )
-            KeyButton(
-                label = "E",
-                keyCode = HidKeyCodes.KEY_E,
-                modifier = 0,
-                onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) },
-                enabled = enabled,
-                modifier2 = Modifier.weight(1f)
-            )
-            KeyButton(
-                label = "R",
-                keyCode = HidKeyCodes.KEY_R,
-                modifier = 0,
-                onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) },
-                enabled = enabled,
-                modifier2 = Modifier.weight(1f)
-            )
-            KeyButton(
-                label = "T",
-                keyCode = HidKeyCodes.KEY_T,
-                modifier = 0,
-                onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) },
-                enabled = enabled,
-                modifier2 = Modifier.weight(1f)
-            )
-            KeyButton(
-                label = "Y",
-                keyCode = HidKeyCodes.KEY_Y,
-                modifier = 0,
-                onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) },
-                enabled = enabled,
-                modifier2 = Modifier.weight(1f)
-            )
-            KeyButton(
-                label = "U",
-                keyCode = HidKeyCodes.KEY_U,
-                modifier = 0,
-                onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) },
-                enabled = enabled,
-                modifier2 = Modifier.weight(1f)
-            )
-            KeyButton(
-                label = "I",
-                keyCode = HidKeyCodes.KEY_I,
-                modifier = 0,
-                onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) },
-                enabled = enabled,
-                modifier2 = Modifier.weight(1f)
-            )
-            KeyButton(
-                label = "O",
-                keyCode = HidKeyCodes.KEY_O,
-                modifier = 0,
-                onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) },
-                enabled = enabled,
-                modifier2 = Modifier.weight(1f)
-            )
-            KeyButton(
-                label = "P",
-                keyCode = HidKeyCodes.KEY_P,
-                modifier = 0,
-                onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) },
-                enabled = enabled,
-                modifier2 = Modifier.weight(1f)
-            )
+            listOf("F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12").forEachIndexed { index, label ->
+                KeyButton(
+                    label = label,
+                    keyCode = (HidKeyCodes.KEY_F1.toInt() + index).toByte(),
+                    modifier = 0,
+                    onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) },
+                    enabled = enabled,
+                    modifier2 = Modifier.weight(1f)
+                )
+            }
         }
 
-        // Second letter row (CapsLock + A-L)
+        // Number row with symbols (` 1-0 - = Backspace)
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             KeyButton(
-                label = "Caps",
-                keyCode = HidKeyCodes.KEY_CAPS_LOCK,
-                modifier = 0,
-                onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) },
-                enabled = enabled,
-                modifier2 = Modifier.weight(1.8f)
-            )
-            KeyButton(
-                label = "A",
-                keyCode = HidKeyCodes.KEY_A,
+                label = "`",
+                keyCode = HidKeyCodes.KEY_GRAVE,
                 modifier = 0,
                 onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) },
                 enabled = enabled,
                 modifier2 = Modifier.weight(1f)
             )
             KeyButton(
-                label = "S",
-                keyCode = HidKeyCodes.KEY_S,
+                label = "1",
+                keyCode = HidKeyCodes.KEY_1,
                 modifier = 0,
                 onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) },
                 enabled = enabled,
                 modifier2 = Modifier.weight(1f)
             )
             KeyButton(
-                label = "D",
-                keyCode = HidKeyCodes.KEY_D,
+                label = "2",
+                keyCode = HidKeyCodes.KEY_2,
                 modifier = 0,
                 onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) },
                 enabled = enabled,
                 modifier2 = Modifier.weight(1f)
             )
             KeyButton(
-                label = "F",
-                keyCode = HidKeyCodes.KEY_F,
+                label = "3",
+                keyCode = HidKeyCodes.KEY_3,
                 modifier = 0,
                 onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) },
                 enabled = enabled,
                 modifier2 = Modifier.weight(1f)
             )
             KeyButton(
-                label = "G",
-                keyCode = HidKeyCodes.KEY_G,
+                label = "4",
+                keyCode = HidKeyCodes.KEY_4,
                 modifier = 0,
                 onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) },
                 enabled = enabled,
                 modifier2 = Modifier.weight(1f)
             )
             KeyButton(
-                label = "H",
-                keyCode = HidKeyCodes.KEY_H,
+                label = "5",
+                keyCode = HidKeyCodes.KEY_5,
                 modifier = 0,
                 onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) },
                 enabled = enabled,
                 modifier2 = Modifier.weight(1f)
             )
             KeyButton(
-                label = "J",
-                keyCode = HidKeyCodes.KEY_J,
+                label = "6",
+                keyCode = HidKeyCodes.KEY_6,
                 modifier = 0,
                 onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) },
                 enabled = enabled,
                 modifier2 = Modifier.weight(1f)
             )
             KeyButton(
-                label = "K",
-                keyCode = HidKeyCodes.KEY_K,
+                label = "7",
+                keyCode = HidKeyCodes.KEY_7,
                 modifier = 0,
                 onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) },
                 enabled = enabled,
                 modifier2 = Modifier.weight(1f)
             )
             KeyButton(
-                label = "L",
-                keyCode = HidKeyCodes.KEY_L,
-                modifier = 0,
-                onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) },
-                enabled = enabled,
-                modifier2 = Modifier.weight(1f)
-            )
-        }
-
-        // Third letter row (Shift + Z-M)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            ModifierKeyButton(
-                label = "Shift",
-                isActive = shiftActive,
-                onToggle = onShiftToggle,
-                enabled = enabled,
-                modifier = Modifier.weight(2f)
-            )
-            KeyButton(
-                label = "Z",
-                keyCode = HidKeyCodes.KEY_Z,
+                label = "8",
+                keyCode = HidKeyCodes.KEY_8,
                 modifier = 0,
                 onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) },
                 enabled = enabled,
                 modifier2 = Modifier.weight(1f)
             )
             KeyButton(
-                label = "X",
-                keyCode = HidKeyCodes.KEY_X,
+                label = "9",
+                keyCode = HidKeyCodes.KEY_9,
                 modifier = 0,
                 onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) },
                 enabled = enabled,
                 modifier2 = Modifier.weight(1f)
             )
             KeyButton(
-                label = "C",
-                keyCode = HidKeyCodes.KEY_C,
+                label = "0",
+                keyCode = HidKeyCodes.KEY_0,
                 modifier = 0,
                 onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) },
                 enabled = enabled,
                 modifier2 = Modifier.weight(1f)
             )
             KeyButton(
-                label = "V",
-                keyCode = HidKeyCodes.KEY_V,
+                label = "-",
+                keyCode = HidKeyCodes.KEY_MINUS,
                 modifier = 0,
                 onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) },
                 enabled = enabled,
                 modifier2 = Modifier.weight(1f)
             )
             KeyButton(
-                label = "B",
-                keyCode = HidKeyCodes.KEY_B,
+                label = "=",
+                keyCode = HidKeyCodes.KEY_EQUAL,
                 modifier = 0,
                 onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) },
                 enabled = enabled,
                 modifier2 = Modifier.weight(1f)
-            )
-            KeyButton(
-                label = "N",
-                keyCode = HidKeyCodes.KEY_N,
-                modifier = 0,
-                onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) },
-                enabled = enabled,
-                modifier2 = Modifier.weight(1f)
-            )
-            KeyButton(
-                label = "M",
-                keyCode = HidKeyCodes.KEY_M,
-                modifier = 0,
-                onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) },
-                enabled = enabled,
-                modifier2 = Modifier.weight(1f)
-            )
-        }
-
-        // Bottom row
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            ModifierKeyButton(
-                label = "Ctrl",
-                isActive = ctrlActive,
-                onToggle = onCtrlToggle,
-                enabled = enabled,
-                modifier = Modifier.weight(1f)
-            )
-            ModifierKeyButton(
-                label = "Alt",
-                isActive = altActive,
-                onToggle = onAltToggle,
-                enabled = enabled,
-                modifier = Modifier.weight(1f)
-            )
-            KeyButton(
-                label = "Space",
-                keyCode = HidKeyCodes.KEY_SPACE,
-                modifier = 0,
-                onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) },
-                enabled = enabled,
-                modifier2 = Modifier.weight(3f)
             )
             KeyButton(
                 label = "⌫",
@@ -501,16 +307,115 @@ fun StandardKeyboardLayout(
                 modifier = 0,
                 onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) },
                 enabled = enabled,
-                modifier2 = Modifier.weight(1f)
+                modifier2 = Modifier.weight(1.5f)
             )
-            KeyButton(
-                label = "↵",
-                keyCode = HidKeyCodes.KEY_ENTER,
-                modifier = 0,
-                onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) },
+        }
+
+        // Row 3: Tab + QWERTY + brackets
+        KeyRow(
+            keys = listOf(
+                KeyboardKey("Tab", HidKeyCodes.KEY_TAB),
+                KeyboardKey("Q", HidKeyCodes.KEY_Q),
+                KeyboardKey("W", HidKeyCodes.KEY_W),
+                KeyboardKey("E", HidKeyCodes.KEY_E),
+                KeyboardKey("R", HidKeyCodes.KEY_R),
+                KeyboardKey("T", HidKeyCodes.KEY_T),
+                KeyboardKey("Y", HidKeyCodes.KEY_Y),
+                KeyboardKey("U", HidKeyCodes.KEY_U),
+                KeyboardKey("I", HidKeyCodes.KEY_I),
+                KeyboardKey("O", HidKeyCodes.KEY_O),
+                KeyboardKey("P", HidKeyCodes.KEY_P),
+                KeyboardKey("[", HidKeyCodes.KEY_LEFT_BRACKET),
+                KeyboardKey("]", HidKeyCodes.KEY_RIGHT_BRACKET),
+                KeyboardKey("\\", HidKeyCodes.KEY_BACKSLASH)
+            ),
+            onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) },
+            enabled = enabled
+        )
+
+        // Row 4: CapsLock + ASDF + symbols
+        KeyRow(
+            keys = listOf(
+                KeyboardKey("Caps", HidKeyCodes.KEY_CAPS_LOCK),
+                KeyboardKey("A", HidKeyCodes.KEY_A),
+                KeyboardKey("S", HidKeyCodes.KEY_S),
+                KeyboardKey("D", HidKeyCodes.KEY_D),
+                KeyboardKey("F", HidKeyCodes.KEY_F),
+                KeyboardKey("G", HidKeyCodes.KEY_G),
+                KeyboardKey("H", HidKeyCodes.KEY_H),
+                KeyboardKey("J", HidKeyCodes.KEY_J),
+                KeyboardKey("K", HidKeyCodes.KEY_K),
+                KeyboardKey("L", HidKeyCodes.KEY_L),
+                KeyboardKey(";", HidKeyCodes.KEY_SEMICOLON),
+                KeyboardKey("'", HidKeyCodes.KEY_APOSTROPHE),
+                KeyboardKey("↵", HidKeyCodes.KEY_ENTER)
+            ),
+            onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) },
+            enabled = enabled
+        )
+
+        // Row 5: Shift + ZXCV + symbols
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            ModifierKeyButton(
+                label = "Shift",
+                isActive = shiftActive,
+                onToggle = onShiftToggle,
                 enabled = enabled,
-                modifier2 = Modifier.weight(1f)
+                modifier = Modifier.weight(1.5f)
             )
+            KeyButton(label = "Z", keyCode = HidKeyCodes.KEY_Z, modifier = 0,
+                onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) }, enabled = enabled, modifier2 = Modifier.weight(1f))
+            KeyButton(label = "X", keyCode = HidKeyCodes.KEY_X, modifier = 0,
+                onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) }, enabled = enabled, modifier2 = Modifier.weight(1f))
+            KeyButton(label = "C", keyCode = HidKeyCodes.KEY_C, modifier = 0,
+                onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) }, enabled = enabled, modifier2 = Modifier.weight(1f))
+            KeyButton(label = "V", keyCode = HidKeyCodes.KEY_V, modifier = 0,
+                onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) }, enabled = enabled, modifier2 = Modifier.weight(1f))
+            KeyButton(label = "B", keyCode = HidKeyCodes.KEY_B, modifier = 0,
+                onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) }, enabled = enabled, modifier2 = Modifier.weight(1f))
+            KeyButton(label = "N", keyCode = HidKeyCodes.KEY_N, modifier = 0,
+                onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) }, enabled = enabled, modifier2 = Modifier.weight(1f))
+            KeyButton(label = "M", keyCode = HidKeyCodes.KEY_M, modifier = 0,
+                onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) }, enabled = enabled, modifier2 = Modifier.weight(1f))
+            KeyButton(label = ",", keyCode = HidKeyCodes.KEY_COMMA, modifier = 0,
+                onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) }, enabled = enabled, modifier2 = Modifier.weight(1f))
+            KeyButton(label = ".", keyCode = HidKeyCodes.KEY_PERIOD, modifier = 0,
+                onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) }, enabled = enabled, modifier2 = Modifier.weight(1f))
+            KeyButton(label = "/", keyCode = HidKeyCodes.KEY_SLASH, modifier = 0,
+                onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) }, enabled = enabled, modifier2 = Modifier.weight(1f))
+            ModifierKeyButton(
+                label = "Shift",
+                isActive = shiftActive,
+                onToggle = onShiftToggle,
+                enabled = enabled,
+                modifier = Modifier.weight(1.5f)
+            )
+        }
+
+        // Bottom row with arrows
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            ModifierKeyButton(label = "Ctrl", isActive = ctrlActive, onToggle = onCtrlToggle,
+                enabled = enabled, modifier = Modifier.weight(1f))
+            ModifierKeyButton(label = "Win", isActive = guiActive, onToggle = onGuiToggle,
+                enabled = enabled, modifier = Modifier.weight(0.8f))
+            ModifierKeyButton(label = "Alt", isActive = altActive, onToggle = onAltToggle,
+                enabled = enabled, modifier = Modifier.weight(1f))
+            KeyButton(label = "Space", keyCode = HidKeyCodes.KEY_SPACE, modifier = 0,
+                onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) }, enabled = enabled, modifier2 = Modifier.weight(3f))
+            KeyButton(label = "←", keyCode = HidKeyCodes.KEY_LEFT_ARROW, modifier = 0,
+                onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) }, enabled = enabled, modifier2 = Modifier.weight(0.8f))
+            KeyButton(label = "↓", keyCode = HidKeyCodes.KEY_DOWN_ARROW, modifier = 0,
+                onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) }, enabled = enabled, modifier2 = Modifier.weight(0.8f))
+            KeyButton(label = "↑", keyCode = HidKeyCodes.KEY_UP_ARROW, modifier = 0,
+                onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) }, enabled = enabled, modifier2 = Modifier.weight(0.8f))
+            KeyButton(label = "→", keyCode = HidKeyCodes.KEY_RIGHT_ARROW, modifier = 0,
+                onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) }, enabled = enabled, modifier2 = Modifier.weight(0.8f))
         }
     }
 }
