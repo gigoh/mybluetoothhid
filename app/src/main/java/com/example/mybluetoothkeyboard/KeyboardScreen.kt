@@ -2,6 +2,7 @@ package com.example.mybluetoothkeyboard
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -14,9 +15,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import androidx.compose.ui.unit.sp
 
 data class KeyboardKey(
@@ -35,19 +38,25 @@ fun KeyboardScreen(
     onDisconnectClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // Active modifier keys state
-    var ctrlActive by remember { mutableStateOf(false) }
-    var altActive by remember { mutableStateOf(false) }
-    var shiftActive by remember { mutableStateOf(false) }
-    var guiActive by remember { mutableStateOf(false) }
+    // Toggle state (sticky modifiers)
+    var ctrlToggled by remember { mutableStateOf(false) }
+    var altToggled by remember { mutableStateOf(false) }
+    var shiftToggled by remember { mutableStateOf(false) }
+    var guiToggled by remember { mutableStateOf(false) }
 
-    // Calculate combined modifier byte
+    // Hold state (multi-touch modifiers)
+    var ctrlHeld by remember { mutableStateOf(false) }
+    var altHeld by remember { mutableStateOf(false) }
+    var shiftHeld by remember { mutableStateOf(false) }
+    var guiHeld by remember { mutableStateOf(false) }
+
+    // Calculate combined modifier byte from both toggle and hold states
     fun getActiveModifiers(): Byte {
         var modifiers: Byte = 0
-        if (ctrlActive) modifiers = (modifiers.toInt() or HidKeyCodes.MODIFIER_LEFT_CTRL.toInt()).toByte()
-        if (altActive) modifiers = (modifiers.toInt() or HidKeyCodes.MODIFIER_LEFT_ALT.toInt()).toByte()
-        if (shiftActive) modifiers = (modifiers.toInt() or HidKeyCodes.MODIFIER_LEFT_SHIFT.toInt()).toByte()
-        if (guiActive) modifiers = (modifiers.toInt() or HidKeyCodes.MODIFIER_LEFT_GUI.toInt()).toByte()
+        if (ctrlToggled || ctrlHeld) modifiers = (modifiers.toInt() or HidKeyCodes.MODIFIER_LEFT_CTRL.toInt()).toByte()
+        if (altToggled || altHeld) modifiers = (modifiers.toInt() or HidKeyCodes.MODIFIER_LEFT_ALT.toInt()).toByte()
+        if (shiftToggled || shiftHeld) modifiers = (modifiers.toInt() or HidKeyCodes.MODIFIER_LEFT_SHIFT.toInt()).toByte()
+        if (guiToggled || guiHeld) modifiers = (modifiers.toInt() or HidKeyCodes.MODIFIER_LEFT_GUI.toInt()).toByte()
         return modifiers
     }
 
@@ -65,14 +74,22 @@ fun KeyboardScreen(
                 onKeyPress = onKeyPress,
                 enabled = isConnected,
                 activeModifiers = getActiveModifiers(),
-                ctrlActive = ctrlActive,
-                altActive = altActive,
-                shiftActive = shiftActive,
-                guiActive = guiActive,
-                onCtrlToggle = { ctrlActive = !ctrlActive },
-                onAltToggle = { altActive = !altActive },
-                onShiftToggle = { shiftActive = !shiftActive },
-                onGuiToggle = { guiActive = !guiActive }
+                ctrlToggled = ctrlToggled,
+                altToggled = altToggled,
+                shiftToggled = shiftToggled,
+                guiToggled = guiToggled,
+                ctrlHeld = ctrlHeld,
+                altHeld = altHeld,
+                shiftHeld = shiftHeld,
+                guiHeld = guiHeld,
+                onCtrlToggle = { ctrlToggled = !ctrlToggled },
+                onAltToggle = { altToggled = !altToggled },
+                onShiftToggle = { shiftToggled = !shiftToggled },
+                onGuiToggle = { guiToggled = !guiToggled },
+                onCtrlHoldChange = { held -> ctrlHeld = held },
+                onAltHoldChange = { held -> altHeld = held },
+                onShiftHoldChange = { held -> shiftHeld = held },
+                onGuiHoldChange = { held -> guiHeld = held }
             )
         }
 
@@ -150,14 +167,22 @@ fun StandardKeyboardLayout(
     onKeyPress: (Byte, Byte) -> Unit,
     enabled: Boolean,
     activeModifiers: Byte,
-    ctrlActive: Boolean,
-    altActive: Boolean,
-    shiftActive: Boolean,
-    guiActive: Boolean,
+    ctrlToggled: Boolean,
+    altToggled: Boolean,
+    shiftToggled: Boolean,
+    guiToggled: Boolean,
+    ctrlHeld: Boolean,
+    altHeld: Boolean,
+    shiftHeld: Boolean,
+    guiHeld: Boolean,
     onCtrlToggle: () -> Unit,
     onAltToggle: () -> Unit,
     onShiftToggle: () -> Unit,
-    onGuiToggle: () -> Unit
+    onGuiToggle: () -> Unit,
+    onCtrlHoldChange: (Boolean) -> Unit,
+    onAltHoldChange: (Boolean) -> Unit,
+    onShiftHoldChange: (Boolean) -> Unit,
+    onGuiHoldChange: (Boolean) -> Unit
 ) {
     val scrollState = rememberScrollState()
 
@@ -361,8 +386,12 @@ fun StandardKeyboardLayout(
         ) {
             ModifierKeyButton(
                 label = "Shift",
-                isActive = shiftActive,
+                isToggled = shiftToggled,
+                isHeld = shiftHeld,
                 onToggle = onShiftToggle,
+                onHoldChange = onShiftHoldChange,
+                onKeyPress = onKeyPress,
+                modifierBit = HidKeyCodes.MODIFIER_LEFT_SHIFT,
                 enabled = enabled,
                 modifier = Modifier.weight(1.5f)
             )
@@ -388,8 +417,12 @@ fun StandardKeyboardLayout(
                 onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) }, enabled = enabled, modifier2 = Modifier.weight(1f))
             ModifierKeyButton(
                 label = "Shift",
-                isActive = shiftActive,
+                isToggled = shiftToggled,
+                isHeld = shiftHeld,
                 onToggle = onShiftToggle,
+                onHoldChange = onShiftHoldChange,
+                onKeyPress = onKeyPress,
+                modifierBit = HidKeyCodes.MODIFIER_LEFT_SHIFT,
                 enabled = enabled,
                 modifier = Modifier.weight(1.5f)
             )
@@ -400,12 +433,15 @@ fun StandardKeyboardLayout(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            ModifierKeyButton(label = "Ctrl", isActive = ctrlActive, onToggle = onCtrlToggle,
-                enabled = enabled, modifier = Modifier.weight(1f))
-            ModifierKeyButton(label = "Win", isActive = guiActive, onToggle = onGuiToggle,
-                enabled = enabled, modifier = Modifier.weight(0.8f))
-            ModifierKeyButton(label = "Alt", isActive = altActive, onToggle = onAltToggle,
-                enabled = enabled, modifier = Modifier.weight(1f))
+            ModifierKeyButton(label = "Ctrl", isToggled = ctrlToggled, isHeld = ctrlHeld,
+                onToggle = onCtrlToggle, onHoldChange = onCtrlHoldChange, onKeyPress = onKeyPress,
+                modifierBit = HidKeyCodes.MODIFIER_LEFT_CTRL, enabled = enabled, modifier = Modifier.weight(1f))
+            ModifierKeyButton(label = "Win", isToggled = guiToggled, isHeld = guiHeld,
+                onToggle = onGuiToggle, onHoldChange = onGuiHoldChange, onKeyPress = onKeyPress,
+                modifierBit = HidKeyCodes.MODIFIER_LEFT_GUI, enabled = enabled, modifier = Modifier.weight(0.8f))
+            ModifierKeyButton(label = "Alt", isToggled = altToggled, isHeld = altHeld,
+                onToggle = onAltToggle, onHoldChange = onAltHoldChange, onKeyPress = onKeyPress,
+                modifierBit = HidKeyCodes.MODIFIER_LEFT_ALT, enabled = enabled, modifier = Modifier.weight(1f))
             KeyButton(label = "Space", keyCode = HidKeyCodes.KEY_SPACE, modifier = 0,
                 onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) }, enabled = enabled, modifier2 = Modifier.weight(3f))
             KeyButton(label = "←", keyCode = HidKeyCodes.KEY_LEFT_ARROW, modifier = 0,
@@ -416,100 +452,6 @@ fun StandardKeyboardLayout(
                 onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) }, enabled = enabled, modifier2 = Modifier.weight(0.8f))
             KeyButton(label = "→", keyCode = HidKeyCodes.KEY_RIGHT_ARROW, modifier = 0,
                 onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) }, enabled = enabled, modifier2 = Modifier.weight(0.8f))
-        }
-    }
-}
-
-@Composable
-fun SpecialKeysLayout(
-    onKeyPress: (Byte, Byte) -> Unit,
-    enabled: Boolean,
-    activeModifiers: Byte,
-    ctrlActive: Boolean,
-    altActive: Boolean,
-    shiftActive: Boolean,
-    guiActive: Boolean,
-    onCtrlToggle: () -> Unit,
-    onAltToggle: () -> Unit,
-    onShiftToggle: () -> Unit,
-    onGuiToggle: () -> Unit
-) {
-    Column {
-        // Modifier keys row
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            ModifierKeyButton(
-                label = "Ctrl",
-                isActive = ctrlActive,
-                onToggle = onCtrlToggle,
-                enabled = enabled,
-                modifier = Modifier.weight(1f)
-            )
-            ModifierKeyButton(
-                label = "Alt",
-                isActive = altActive,
-                onToggle = onAltToggle,
-                enabled = enabled,
-                modifier = Modifier.weight(1f)
-            )
-            ModifierKeyButton(
-                label = "Shift",
-                isActive = shiftActive,
-                onToggle = onShiftToggle,
-                enabled = enabled,
-                modifier = Modifier.weight(1f)
-            )
-            ModifierKeyButton(
-                label = "Win",
-                isActive = guiActive,
-                onToggle = onGuiToggle,
-                enabled = enabled,
-                modifier = Modifier.weight(1f)
-            )
-        }
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(4),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            items(
-                listOf(
-                    KeyboardKey("F1", HidKeyCodes.KEY_F1),
-                    KeyboardKey("F2", HidKeyCodes.KEY_F2),
-                    KeyboardKey("F3", HidKeyCodes.KEY_F3),
-                    KeyboardKey("F4", HidKeyCodes.KEY_F4),
-                    KeyboardKey("F5", HidKeyCodes.KEY_F5),
-                    KeyboardKey("F6", HidKeyCodes.KEY_F6),
-                    KeyboardKey("F7", HidKeyCodes.KEY_F7),
-                    KeyboardKey("F8", HidKeyCodes.KEY_F8),
-                    KeyboardKey("F9", HidKeyCodes.KEY_F9),
-                    KeyboardKey("F10", HidKeyCodes.KEY_F10),
-                    KeyboardKey("F11", HidKeyCodes.KEY_F11),
-                    KeyboardKey("F12", HidKeyCodes.KEY_F12),
-                    KeyboardKey("Esc", HidKeyCodes.KEY_ESCAPE),
-                    KeyboardKey("Tab", HidKeyCodes.KEY_TAB),
-                    KeyboardKey("Del", HidKeyCodes.KEY_DELETE),
-                    KeyboardKey("Home", HidKeyCodes.KEY_HOME),
-                    KeyboardKey("End", HidKeyCodes.KEY_END),
-                    KeyboardKey("PgUp", HidKeyCodes.KEY_PAGE_UP),
-                    KeyboardKey("PgDn", HidKeyCodes.KEY_PAGE_DOWN),
-                    KeyboardKey("↑", HidKeyCodes.KEY_UP_ARROW),
-                    KeyboardKey("↓", HidKeyCodes.KEY_DOWN_ARROW),
-                    KeyboardKey("←", HidKeyCodes.KEY_LEFT_ARROW),
-                    KeyboardKey("→", HidKeyCodes.KEY_RIGHT_ARROW)
-                )
-            ) { key ->
-                KeyButton(
-                    label = key.label,
-                    keyCode = key.keyCode,
-                    modifier = key.modifier,
-                    onKeyPress = { keyCode, _ -> onKeyPress(keyCode, activeModifiers) },
-                    enabled = enabled,
-                    modifier2 = Modifier.aspectRatio(1f)
-                )
-            }
         }
     }
 }
@@ -577,11 +519,17 @@ fun KeyButton(
 @Composable
 fun ModifierKeyButton(
     label: String,
-    isActive: Boolean,
+    isToggled: Boolean,
+    isHeld: Boolean,
     onToggle: () -> Unit,
+    onHoldChange: (Boolean) -> Unit,
+    onKeyPress: (Byte, Byte) -> Unit,
+    modifierBit: Byte,
     enabled: Boolean,
     modifier: Modifier = Modifier
 ) {
+    val isActive = isToggled || isHeld
+
     Box(
         modifier = modifier
             .background(
@@ -592,8 +540,30 @@ fun ModifierKeyButton(
                 },
                 shape = RoundedCornerShape(8.dp)
             )
-            .clickable(enabled = enabled) {
-                onToggle()
+            .pointerInput(enabled) {
+                if (enabled) {
+                    detectTapGestures(
+                        onPress = {
+                            // User pressed down - start holding
+                            onHoldChange(true)
+
+                            // Wait to see if this is a tap or a hold
+                            val released = tryAwaitRelease()
+
+                            // User released
+                            onHoldChange(false)
+
+                            if (released) {
+                                // This was a quick tap - send standalone modifier keypress
+                                onKeyPress(0x00, modifierBit)
+                            }
+                        },
+                        onLongPress = {
+                            // Long press toggles sticky mode
+                            onToggle()
+                        }
+                    )
+                }
             }
             .padding(vertical = 16.dp),
         contentAlignment = Alignment.Center
