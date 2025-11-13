@@ -36,6 +36,8 @@ fun KeyboardScreen(
     onKeyPress: (Byte, Byte) -> Unit,
     onConnectClick: () -> Unit,
     onDisconnectClick: () -> Unit,
+    autoConnect: Boolean = false,
+    onAutoConnectChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     // Toggle state (sticky modifiers)
@@ -100,7 +102,9 @@ fun KeyboardScreen(
             isConnected = isConnected,
             deviceName = deviceName,
             onConnectClick = onConnectClick,
-            onDisconnectClick = onDisconnectClick
+            onDisconnectClick = onDisconnectClick,
+            autoConnect = autoConnect,
+            onAutoConnectChange = onAutoConnectChange
         )
     }
 }
@@ -110,7 +114,9 @@ fun ConnectionStatusCard(
     isConnected: Boolean,
     deviceName: String?,
     onConnectClick: () -> Unit,
-    onDisconnectClick: () -> Unit
+    onDisconnectClick: () -> Unit,
+    autoConnect: Boolean = false,
+    onAutoConnectChange: (Boolean) -> Unit = {}
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -146,16 +152,35 @@ fun ConnectionStatusCard(
                     }
                 }
 
-                Button(
-                    onClick = if (isConnected) onDisconnectClick else onConnectClick,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isConnected)
-                            MaterialTheme.colorScheme.error
-                        else
-                            MaterialTheme.colorScheme.primary
-                    )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(if (isConnected) "Disconnect" else "Connect")
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.clickable { onAutoConnectChange(!autoConnect) }
+                    ) {
+                        Checkbox(
+                            checked = autoConnect,
+                            onCheckedChange = onAutoConnectChange
+                        )
+                        Text(
+                            text = "Auto",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+
+                    Button(
+                        onClick = if (isConnected) onDisconnectClick else onConnectClick,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (isConnected)
+                                MaterialTheme.colorScheme.error
+                            else
+                                MaterialTheme.colorScheme.primary
+                        )
+                    ) {
+                        Text(if (isConnected) "Disconnect" else "Connect")
+                    }
                 }
             }
         }

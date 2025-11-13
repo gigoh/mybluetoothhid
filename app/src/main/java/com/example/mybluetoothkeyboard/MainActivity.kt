@@ -40,6 +40,16 @@ class MainActivity : ComponentActivity() {
     private var showDeviceDialog by mutableStateOf(false)
     private var availableDevices by mutableStateOf<List<BluetoothDevice>>(emptyList())
     private var availableDeviceNames by mutableStateOf<List<String>>(emptyList())
+    private var autoConnect by mutableStateOf(false)
+
+    private val prefs by lazy {
+        getSharedPreferences("MyBluetoothKeyboard", Context.MODE_PRIVATE)
+    }
+
+    companion object {
+        private const val PREF_AUTO_CONNECT = "auto_connect"
+        private const val PREF_LAST_DEVICE_ADDRESS = "last_device_address"
+    }
 
     private val serviceConnection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
@@ -58,6 +68,10 @@ class MainActivity : ComponentActivity() {
                         ) {
                             connectedDeviceName = device.name
                         }
+
+                        // Save last connected device address for auto-connect
+                        prefs.edit().putString(PREF_LAST_DEVICE_ADDRESS, device.address).apply()
+
                         Toast.makeText(
                             this@MainActivity,
                             "Connected to ${device.name}",
@@ -92,6 +106,11 @@ class MainActivity : ComponentActivity() {
             // Update connection status
             isConnected = bluetoothService?.isConnected() ?: false
             connectedDeviceName = bluetoothService?.getConnectedDeviceName()
+
+            // Attempt auto-connect if enabled
+            if (autoConnect && !isConnected) {
+                attemptAutoConnect()
+            }
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
@@ -120,6 +139,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
+        // Load saved preferences
+        autoConnect = prefs.getBoolean(PREF_AUTO_CONNECT, false)
+
         setContent {
             MyBluetoothKeyboardTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
@@ -134,6 +156,11 @@ class MainActivity : ComponentActivity() {
                         },
                         onDisconnectClick = {
                             bluetoothService?.disconnect()
+                        },
+                        autoConnect = autoConnect,
+                        onAutoConnectChange = { enabled ->
+                            autoConnect = enabled
+                            prefs.edit().putBoolean(PREF_AUTO_CONNECT, enabled).apply()
                         },
                         modifier = Modifier.padding(innerPadding)
                     )
@@ -205,6 +232,41 @@ class MainActivity : ComponentActivity() {
         val intent = Intent(this, BluetoothHidService::class.java)
         startService(intent)
         bindService(intent, serviceConnection, Context.BIND_AUTO_CREATE)
+    }
+
+    private fun attemptAutoConnect() {
+        val lastDeviceAddress = prefs.getString(PREF_LAST_DEVICE_ADDRESS, null)
+        if (lastDeviceAddress == null) {
+            return
+        }
+
+        if (!hasBluetoothPermissions()) {
+            return
+        }
+
+        val bluetoothManager = getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
+        val bluetoothAdapter = bluetoothManager.adapter
+
+        if (bluetoothAdapter == null || !bluetoothAdapter.isEnabled) {
+            return
+        }
+
+        try {
+            val device = bluetoothAdapter.getRemoteDevice(lastDeviceAddress)
+            val pairedDevices = bluetoothAdapter.bondedDevices
+
+            // Only connect if device is still paired
+            if (pairedDevices.contains(device)) {
+                bluetoothService?.connect(device)
+                Toast.makeText(
+                    this,
+                    "Auto-connecting to last device...",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        } catch (e: Exception) {
+            // Invalid device address or other error, ignore
+        }
     }
 
     private fun showDevicePickerDialog() {
