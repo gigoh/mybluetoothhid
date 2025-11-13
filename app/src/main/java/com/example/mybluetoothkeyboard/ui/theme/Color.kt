@@ -1,4 +1,4 @@
-package com.example.mybluetoothkeyboard.ui.theme
+package com.example.mybluetoothhid.ui.theme
 
 import androidx.compose.ui.graphics.Color
 

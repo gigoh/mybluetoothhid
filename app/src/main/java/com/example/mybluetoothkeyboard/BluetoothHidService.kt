@@ -1,4 +1,4 @@
-package com.example.mybluetoothkeyboard
+package com.example.mybluetoothhid
 
 import android.Manifest
 import android.app.Service

@@ -19,5 +19,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "MyBluetoothKeyboard"
+rootProject.name = "MyBluetoothHid"
 include(":app")

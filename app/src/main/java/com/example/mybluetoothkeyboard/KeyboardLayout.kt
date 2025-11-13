@@ -1,4 +1,4 @@
-package com.example.mybluetoothkeyboard
+package com.example.mybluetoothhid
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures

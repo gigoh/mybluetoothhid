@@ -1,4 +1,4 @@
-package com.example.mybluetoothkeyboard
+package com.example.mybluetoothhid
 
 import android.Manifest
 import android.bluetooth.BluetoothAdapter
@@ -28,7 +28,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.core.app.ActivityCompat
-import com.example.mybluetoothkeyboard.ui.theme.MyBluetoothKeyboardTheme
+import com.example.mybluetoothhid.ui.theme.MyBluetoothHidTheme
 
 class MainActivity : ComponentActivity() {
 
@@ -43,7 +43,7 @@ class MainActivity : ComponentActivity() {
     private var autoConnect by mutableStateOf(false)
 
     private val prefs by lazy {
-        getSharedPreferences("MyBluetoothKeyboard", Context.MODE_PRIVATE)
+        getSharedPreferences("MyBluetoothHid", Context.MODE_PRIVATE)
     }
 
     companion object {
@@ -143,7 +143,7 @@ class MainActivity : ComponentActivity() {
         autoConnect = prefs.getBoolean(PREF_AUTO_CONNECT, false)
 
         setContent {
-            MyBluetoothKeyboardTheme {
+            MyBluetoothHidTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     KeyboardScreen(
                         isConnected = isConnected,

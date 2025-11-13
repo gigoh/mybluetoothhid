@@ -1,6 +1,6 @@
-# My Bluetooth Keyboard
+# My Bluetooth Hid
 
-An Android app that turns your phone into a Bluetooth keyboard, allowing you to control PCs, tablets, smart TVs, and other devices.
+An Android app that turns your phone into a Bluetooth keyboard and touchscreen, allowing you to control PCs, tablets, smart TVs, and other devices.
 
 ## Features
 
@@ -55,7 +55,7 @@ First, pair your Android phone with the target device:
    ./gradlew installDebug
    ```
 
-2. Launch "My Bluetooth Keyboard" from your app drawer
+2. Launch "My Bluetooth Hid" from your app drawer
 
 ### 3. Connect to Device
 

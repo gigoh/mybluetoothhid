@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "com.example.mybluetoothkeyboard"
+    namespace = "com.example.mybluetoothhid"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.example.mybluetoothkeyboard"
+        applicationId = "com.example.mybluetoothhid"
         minSdk = 24
         targetSdk = 36
         versionCode = 1

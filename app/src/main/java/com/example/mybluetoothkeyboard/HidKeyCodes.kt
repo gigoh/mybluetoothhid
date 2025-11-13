@@ -1,4 +1,4 @@
-package com.example.mybluetoothkeyboard
+package com.example.mybluetoothhid
 
 object HidKeyCodes {
     // Modifier keys

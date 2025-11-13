@@ -4,13 +4,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-MyBluetoothKeyboard is an Android application built with Kotlin and Jetpack Compose. The app uses modern Android development practices including:
+MyBluetoothHid is an Android application built with Kotlin and Jetpack Compose. The app uses modern Android development practices including:
 - Jetpack Compose for UI
 - Material 3 design system
 - AndroidX libraries
 - Gradle Kotlin DSL for build configuration
 
-**Package**: `com.example.mybluetoothkeyboard`
+**Package**: `com.example.mybluetoothhid`
 **Min SDK**: 24 (Android 7.0)
 **Target SDK**: 36
 **Java Version**: 11
@@ -47,10 +47,10 @@ MyBluetoothKeyboard is an Android application built with Kotlin and Jetpack Comp
 ./gradlew connectedDebugAndroidTest
 
 # Run a specific test class
-./gradlew test --tests com.example.mybluetoothkeyboard.ExampleUnitTest
+./gradlew test --tests com.example.mybluetoothhid.ExampleUnitTest
 
 # Run a specific instrumented test
-./gradlew connectedAndroidTest --tests com.example.mybluetoothkeyboard.ExampleInstrumentedTest
+./gradlew connectedAndroidTest --tests com.example.mybluetoothhid.ExampleInstrumentedTest
 ```
 
 ### Code Quality
